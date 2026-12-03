@@ -281,7 +281,7 @@ textarea.inp{resize:none;min-height:58px;line-height:1.4;margin-bottom:0;}
 
 <script>
 
-var VER="v2.58";
+var VER="v2.59";
 var IA_MODEL="claude-haiku-4-5-20251001"; // haiku par defaut, plus stable
 var EJS_SVC="service_hssc7wr",EJS_TPL="template_a169oti",EJS_KEY="SIFjIPjAKNPhqXzqX";
 var CDN_CLOUD="dcvlt0knw",CDN_PRESET="xod3bao3";
@@ -463,6 +463,8 @@ ETAPE 1 - Identifie le fournisseur en cherchant son nom ou logo sur la fiche :
 - Guala Closures DGS Poland (Guala + Poland ou Wloclawek) -> regles GUALA POLAND
 - Guala Closures ou GUALA (autres sites Guala) -> regles GUALA CLOSURES
 - DS SMITH ou DS Smith Packaging
+- VALADIE EMBALLAGES & PLV (logo ATRIA en bas de la fiche)
+- Fiche SANS nom de fournisseur avec ITEM CODE, BATCH NO, PRODUCTION NO: WH/MO/..., Origin country: Lithuania, Produkto pakuotes barkodas -> regles NA LITUANIE
 - COLIEGE METALCO ou METALCO
 - Smurfit Westrock ou SMURFIT
 - Vetropack ou VETROPACK
@@ -490,10 +492,11 @@ ETAPE 2 - Applique les regles du fournisseur detecte :
 
 === SAVERGLASS ===
 fournisseur: SAVERGLASS
-code: Champ Mat# en bas a gauche, nombre court 4-6 chiffres (ex: 5774). PAS la reference Ref avec slashs.
-lot: Grand nombre en gros caracteres au centre sur la ligne Lot, en segments (ex: 370 195 341 -> 370195341). PAS le champ LOT N qui contient seulement 341.
-quantite: Champ Quantite a droite du produit (ex: 360).
-num_palette: Champ Palette ID avec espaces (ex: 5 2 341 0193).
+code: Champ Ref en haut, UNIQUEMENT la partie avant le premier slash (ex: 14167/0A.10.5P.00.00.01 -> 14167). PAS le champ Mat# en bas a gauche (ex: 5774), PAS le Modele (ex: 6348).
+lot: Grand nombre en gros caracteres au centre sur la ligne Lot, en segments, recoller sans espaces (ex: 376 248 140 -> 376248140). PAS le champ LOT N qui contient seulement 140.
+quantite: Champ Quantite a droite du produit (ex: 360). PAS le Poids palette.
+num_palette: Champ Palette ID, garder UNIQUEMENT les 4 derniers chiffres (ex: 6 2140 0145 -> 0145).
+Ignorer les annotations manuscrites au stylo (dates, heures, chiffres ou lettres entoures).
 
 === SOFPO / ROSSMANN ===
 fournisseur: SOFPO
@@ -660,11 +663,18 @@ Ignorer les annotations manuscrites au stylo (lettres entourees, dates).
 
 === GUALA UKRAINE (Guala Closures Technologia Ukraine LLC) ===
 fournisseur: Guala Closures Ukraine
-code: Champ Code a gauche, nombre de 10 chiffres (ex: 8119414710). PAS le Produkt code encadre en haut a droite (ex: 29920), PAS le code CA9P41.
+Deux mises en page existent pour ce fournisseur :
+FORMAT A (champ "Code:" a gauche + "Quantity:" + "No box:") :
+code: Champ Code, nombre de 10 chiffres (ex: 8119414710). PAS le Produkt code encadre en haut a droite (ex: 29920), PAS le code CA9P41.
 lot: Champ Produced = date de fabrication (ex: 30.07.2026).
 quantite: Champ Quantity, nombre uniquement sans pcs (ex: 9400 pcs -> 9400).
 num_palette: Champ No box (ex: 34).
-Ignorer les annotations manuscrites au stylo.
+FORMAT B (champ "Customer's code:" + ligne "Box: quantity / weight / box No") :
+code: Champ Customer's code (ex: 5951). PAS le Product code encadre en haut a droite (ex: 59387), PAS le P/O (ex: CFK260060).
+lot: Champ Produced = date de fabrication (ex: 15.04.2026).
+quantite: Ligne Box: quantity / weight / box No, PREMIER nombre (ex: 900 /4,0 / 38 -> 900). PAS le poids (ex: 4,0).
+num_palette: Ligne Box: quantity / weight / box No, TROISIEME valeur apres le 2e slash (ex: 900 /4,0 / 38 -> 38). Ce numero est souvent ECRIT A LA MAIN au stylo : le lire quand meme.
+Dans les deux formats : ignorer les autres annotations manuscrites (date, heure en haut, lettre S entouree) et le chiffre dans la case a droite (ex: 5 ou 6 barre).
 
 === GUALA POLAND (Guala Closures DGS Poland) ===
 fournisseur: Guala Closures Poland
@@ -681,6 +691,24 @@ lot: Champ CONFIRMATION SEQ (lot) / ORDER BATCH N, sans espaces (ex: 71376 /01 -
 quantite: Champ QTE PALETTE / QTY PALLET (ex: 1600).
 num_palette: Champ CHRONO (ex: 22).
 Ignorer les annotations manuscrites au stylo.
+
+=== VALADIE EMBALLAGES & PLV (logo ATRIA) ===
+fournisseur: VALADIE
+ATTENTION: le grand nom en haut (Nom Client, ex: TIFFON SA) est le CLIENT, PAS le fournisseur. Le fournisseur est le logo ATRIA / VALADIE EMBALLAGES & PLV en bas.
+code: Champ N Article (ex: TIFF2293). PAS Ref Article Client, PAS Qualite (ex: EB3031), PAS Ref. Commande Client (ex: COM-F26000).
+lot: Champ N Ordre de Fabrication (ex: 26C01041). PAS Qte Commande, PAS le numero sous le code-barre.
+quantite: Grand nombre du cadre Qte/Pal en bas a droite (ex: 600). PAS Qte Commande (ex: 3000), PAS Nb Colis (ex: 40), PAS Colisage (ex: 15).
+num_palette: Champ N Pal en bas a gauche (ex: 2).
+Ignorer les annotations manuscrites au stylo (date, heure, lettres ou chiffres entoures, mots comme Caisses).
+
+=== NA LITUANIE (aucun nom de fournisseur, origine Lithuania) ===
+Reconnaitre par: ITEM CODE en haut, BATCH NO, PRODUCTION NO commencant par WH/MO/, Origin country: Lithuania, texte Produkto pakuotes barkodas.
+fournisseur: NA
+code: Champ ITEM CODE en haut (ex: PL0629).
+lot: Grand nombre en gras sous le code-barre BATCH NO (ex: 0030757). Garder les zeros du debut. PAS le petit texte en dessous (ex: NI37).
+quantite: Nombre devant pcs/pal dans le Product name (ex: 275pcs/tray,2750pcs/pal -> 2750). PAS le nombre devant pcs/tray (ex: 275).
+num_palette: Dans PRODUCTION NO, le nombre juste avant le slash, sans les zeros du debut (ex: WH/MO/37301-058 / 78 -> 58). PAS le total apres le slash (ex: 78).
+Ignorer les annotations manuscrites au stylo (date, heure, chiffre entoure).
 
 === AUTRE FOURNISSEUR ===
 Si le fournisseur n est pas dans la liste : faire de son mieux pour identifier les champs code, lot, fournisseur, quantite, num_palette.
